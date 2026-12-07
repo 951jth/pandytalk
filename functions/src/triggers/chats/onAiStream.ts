@@ -254,15 +254,21 @@ export const onAiStream = onRequest(
         if (aiReplyText) {
           // 생성된 텍스트가 있다면 성공/일부 성공으로 저장
           try {
-            await updateAiResponse({
+            const {updated} = await updateAiResponse({
               chatId,
               messageId,
               text: aiReplyText,
             })
             isResponseSaved = true
-            logger.info(
-              `✅ [onAiStream] Response finalized and saved: ${toAiStreamLogTarget(chatId, messageId)}`,
-            )
+            if (updated) {
+              logger.info(
+                `✅ [onAiStream] Response finalized and saved: ${toAiStreamLogTarget(chatId, messageId)}`,
+              )
+            } else {
+              logger.info(
+                `ℹ️ [onAiStream] Response save skipped (already terminal): ${toAiStreamLogTarget(chatId, messageId)}`,
+              )
+            }
           } catch (saveError) {
             logger.error(
               `❌ [onAiStream] Final response save failed: ${toAiStreamLogTarget(chatId, messageId)}`,

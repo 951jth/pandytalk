@@ -1,7 +1,10 @@
 import type {MulticastMessage} from 'firebase-admin/messaging'
-import {logger} from 'firebase-functions/v1'
+import * as logger from 'firebase-functions/logger'
 import {onDocumentUpdated} from 'firebase-functions/v2/firestore'
-import {messaging} from '../../core/firebase'
+import {db, messaging} from '../../core/firebase'
+import {claimEventOnce} from '../../utils/idempotency'
+
+const USER_APPROVE_SCOPE = 'onUserApprove'
 
 export const onUserApprove = onDocumentUpdated(
   {
@@ -26,8 +29,21 @@ export const onUserApprove = onDocumentUpdated(
         return
       }
 
+      const userId = event.params.userId as string
+      const eventKey = event.id || `${userId}_confirm`
+      const claimed = await claimEventOnce(db, {
+        scope: USER_APPROVE_SCOPE,
+        key: eventKey,
+      })
+      if (!claimed) {
+        logger.info(
+          `ℹ️ 중복 계정 승인 푸시 이벤트 스킵: userId=${userId}, eventKey=${eventKey}`,
+        )
+        return
+      }
+
       logger.info(
-        `✅ 계정 승인 감지: ${event.params.userId} (${oldStatus} -> ${newStatus})`,
+        `✅ 계정 승인 감지: ${userId} (${oldStatus} -> ${newStatus})`,
       )
 
       // 3. 알림 발송 로직 (afterData를 바로 사용)
