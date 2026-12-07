@@ -143,7 +143,7 @@ nodeTest('chatRepository.completeAiMessage updates streaming message once and bl
   assert.deepEqual(first, {updated: true})
   assert.deepEqual(second, {
     updated: false,
-    reason: 'already_terminal',
+    reason: 'already_succeeded',
     existingStatus: 'success',
   })
   assert.equal(
@@ -151,6 +151,42 @@ nodeTest('chatRepository.completeAiMessage updates streaming message once and bl
     '첫 번째 답변',
   )
   assert.equal(store.get('chats/room-1')?.recentMessages.length, 1)
+})
+
+nodeTest('chatRepository.completeAiMessage allows recovery from failed to success and clears error field', async () => {
+  const {db, store} = createInMemoryFirestore({
+    'chats/room-rec': {lastSeq: 5, recentMessages: []},
+    'chats/room-rec/messages/ai_msg-rec': {
+      id: 'ai_msg-rec',
+      status: 'failed',
+      text: '오류 메시지',
+      error: 'backup transient failure',
+      createdAt: 1000,
+    },
+  })
+  const chatRepo = createFirestoreChatRepository(db)
+
+  const recovered = await chatRepo.completeAiMessage({
+    chatId: 'room-rec',
+    messageId: 'ai_msg-rec',
+    text: '주 SSE 복구 답변',
+  })
+  const duplicate = await chatRepo.completeAiMessage({
+    chatId: 'room-rec',
+    messageId: 'ai_msg-rec',
+    text: '뒤늦은 중복 답변',
+  })
+
+  assert.deepEqual(recovered, {updated: true})
+  assert.deepEqual(duplicate, {
+    updated: false,
+    reason: 'already_succeeded',
+    existingStatus: 'success',
+  })
+  const msg = store.get('chats/room-rec/messages/ai_msg-rec')
+  assert.equal(msg?.status, 'success')
+  assert.equal(msg?.text, '주 SSE 복구 답변')
+  assert.equal('error' in (msg || {}), false)
 })
 
 nodeTest('chatRepository.markAiMessageFailed does not overwrite terminal (success/failed) message', async () => {

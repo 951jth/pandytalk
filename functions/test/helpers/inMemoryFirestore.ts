@@ -12,6 +12,8 @@ const applyMockFieldValues = (
 
     if (ctorName === 'NumericIncrementTransform' && typeof value.operand === 'number') {
       next[key] = Number(base[key] ?? 0) + value.operand
+    } else if (ctorName === 'DeleteTransform') {
+      delete next[key]
     } else if (ctorName === 'ArrayRemoveTransform' && Array.isArray(value.elements)) {
       const prevArr = Array.isArray(base[key]) ? base[key] : []
       next[key] = prevArr.filter((item: unknown) => !value.elements.includes(item))

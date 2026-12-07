@@ -32,7 +32,7 @@ export interface CompleteAiMessageParams {
 
 export interface CompleteAiMessageResult {
   updated: boolean
-  reason?: 'not_found' | 'already_terminal'
+  reason?: 'not_found' | 'already_succeeded'
   existingStatus?: MessageStatus
 }
 
@@ -172,10 +172,10 @@ export const createFirestoreChatRepository = (
 
       const messageData = messageSnap.data()
       const currentStatus = messageData?.status as MessageStatus | undefined
-      if (currentStatus === 'success' || currentStatus === 'failed') {
+      if (currentStatus === 'success') {
         return {
           updated: false,
-          reason: 'already_terminal',
+          reason: 'already_succeeded',
           existingStatus: currentStatus,
         }
       }
@@ -204,6 +204,7 @@ export const createFirestoreChatRepository = (
       tx.update(messageRef, {
         text: params.text,
         status: 'success' as const,
+        error: FieldValue.delete(),
       })
 
       tx.update(roomRef, {

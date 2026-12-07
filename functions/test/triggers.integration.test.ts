@@ -902,3 +902,56 @@ nodeTest('integration(regression): onAiMention backup enqueue failure keeps stre
   )
   assert.equal(sentMessages.length, 1)
 })
+
+nodeTest('integration(regression): failed status from one path does not block subsequent success recovery from another path', async () => {
+  const {db, store} = createInMemoryFirestore({
+    'chats/room-recover': {
+      type: 'dm',
+      members: ['u-rec-1', 'u-rec-2'],
+      recentMessages: [],
+    },
+    'users/u-rec-1': {fcmTokens: ['tok-rec-1']},
+    'users/u-rec-2': {fcmTokens: ['tok-rec-2']},
+    'chats/room-recover/messages/ai_recover-1': {
+      id: 'ai_recover-1',
+      status: 'streaming',
+      text: '생성 중...',
+      createdAt: 1700000030000,
+    },
+  })
+  const {messaging, sentMessages} = createMockMessaging()
+  activeDb = db
+  activeMessaging = messaging
+
+  // 한 경로(예: 백업)가 먼저 실패해 failed 마킹
+  await handleAiError({
+    chatId: 'room-recover',
+    messageId: 'ai_recover-1',
+    error: new Error('backup failed'),
+  })
+  assert.equal(
+    store.get('chats/room-recover/messages/ai_recover-1')?.status,
+    'failed',
+  )
+
+  // 진행 중이던 다른 경로(예: 주 SSE)가 정상 완료 -> 복구 성공 + 푸시 1회
+  const first = await updateAiResponse({
+    chatId: 'room-recover',
+    messageId: 'ai_recover-1',
+    text: '정상 복구된 답변',
+  })
+  // 복구 이후 중복 성공 호출 -> 차단
+  const second = await updateAiResponse({
+    chatId: 'room-recover',
+    messageId: 'ai_recover-1',
+    text: '중복 덮어쓰기 답변',
+  })
+
+  assert.deepEqual(first, {updated: true})
+  assert.deepEqual(second, {updated: false})
+  const msg = store.get('chats/room-recover/messages/ai_recover-1')
+  assert.equal(msg?.status, 'success')
+  assert.equal(msg?.text, '정상 복구된 답변')
+  assert.equal('error' in (msg || {}), false)
+  assert.equal(sentMessages.length, 1)
+})
