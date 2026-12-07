@@ -3,6 +3,9 @@ import {onDocumentCreated} from 'firebase-functions/v2/firestore'
 import {performance} from 'perf_hooks'
 import {db, messaging} from '../../core/firebase'
 import {sendPushToChatMembers} from '../../utils/fcm'
+import {claimEventOnce} from '../../utils/idempotency'
+
+const NEW_MESSAGE_PUSH_SCOPE = 'sendNewMessageNotification'
 
 export const sendNewMessageNotification = onDocumentCreated(
   {
@@ -32,6 +35,19 @@ export const sendNewMessageNotification = onDocumentCreated(
         text.includes('@팬디')
       ) {
         logger.info(`ℹ️ 푸시 생략 (skipPush/시스템/AI멘션): ${chatId}`)
+        return
+      }
+
+      // 멱등성 선점: 동일 이벤트 재전달 시 푸시 중복 발송 차단
+      const eventKey = event.id || `${chatId}_${event.data!.id}`
+      const claimed = await claimEventOnce(db, {
+        scope: NEW_MESSAGE_PUSH_SCOPE,
+        key: eventKey,
+      })
+      if (!claimed) {
+        logger.info(
+          `ℹ️ 중복 푸시 이벤트 스킵: chatId=${chatId}, eventKey=${eventKey}`,
+        )
         return
       }
 

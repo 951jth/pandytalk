@@ -90,15 +90,21 @@ export const onAiStreamBackup = onTaskDispatched(
       }
 
       // 3. Firestore 업데이트 및 푸시 알림 (공통 서비스 활용)
-      await updateAiResponse({
+      const {updated} = await updateAiResponse({
         chatId,
         messageId,
         text: aiReplyText,
       })
 
-      logger.info(
-        `[onAiStreamBackup][REWRITE_COMPLETED] ✅ 백업으로 답변 생성 및 업데이트 완료: ${messageId}`,
-      )
+      if (updated) {
+        logger.info(
+          `[onAiStreamBackup][REWRITE_COMPLETED] ✅ 백업으로 답변 생성 및 업데이트 완료: ${messageId}`,
+        )
+      } else {
+        logger.info(
+          `[onAiStreamBackup] ℹ️ 백업 저장 스킵 (이미 최종 상태 도달): ${messageId}`,
+        )
+      }
     } catch (err) {
       logger.error('[onAiStreamBackup] Error:', err)
 
