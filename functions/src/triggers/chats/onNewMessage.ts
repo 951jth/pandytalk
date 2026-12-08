@@ -2,10 +2,19 @@ import * as logger from 'firebase-functions/logger'
 import {onDocumentCreated} from 'firebase-functions/v2/firestore'
 import {performance} from 'perf_hooks'
 import {db, messaging} from '../../core/firebase'
+import {
+  handleMessageNotification,
+  type MessageNotificationDeps,
+} from '../../services/messageNotificationService'
 import {sendPushToChatMembers} from '../../utils/fcm'
 import {claimEventOnce} from '../../utils/idempotency'
 
-const NEW_MESSAGE_PUSH_SCOPE = 'sendNewMessageNotification'
+// 기존 adapter를 연결하고, 업무 판단은 service에 모읍니다.
+const notificationDeps: MessageNotificationDeps = {
+  claimEvent: params => claimEventOnce(db, params),
+  sendPush: (chatId, message) =>
+    sendPushToChatMembers(db, messaging, chatId, message),
+}
 
 export const sendNewMessageNotification = onDocumentCreated(
   {
@@ -18,59 +27,33 @@ export const sendNewMessageNotification = onDocumentCreated(
     try {
       const message = event.data?.data()
       const chatId = event.params.chatId as string
-      if (!message || !chatId) {
-        logger.info('⚠️ message or chatId 누락')
-        return
-      }
-
-      const senderId: string = message.senderId
-      if (!senderId) return
-      const text: string = message.text || ''
-
-      // skipPush 플래그가 있거나 특정 시스템 메시지인 경우 푸시 생략
-      // 또한 AI 멘션(@팬디)인 경우에도 AI 답변 푸시와 중복되므로 생략
-      if (
-        message.skipPush === true ||
-        text === '팬디봇이 입력 중입니다...' ||
-        text.includes('@팬디')
-      ) {
-        logger.info(`ℹ️ 푸시 생략 (skipPush/시스템/AI멘션): ${chatId}`)
-        return
-      }
-
-      // 멱등성 선점: 동일 이벤트 재전달 시 푸시 중복 발송 차단
-      const eventKey = event.id || `${chatId}_${event.data!.id}`
-      const claimed = await claimEventOnce(db, {
-        scope: NEW_MESSAGE_PUSH_SCOPE,
-        key: eventKey,
-      })
-      if (!claimed) {
-        logger.info(
-          `ℹ️ 중복 푸시 이벤트 스킵: chatId=${chatId}, eventKey=${eventKey}`,
-        )
-        return
-      }
-
-      // 공통 함수 호출하여 푸시 전송
-      await sendPushToChatMembers(db, messaging, chatId, {
-        id: event.data!.id,
+      const result = await handleMessageNotification({
+        eventId: event.id,
         chatId,
-        text,
-        type: message.type ?? '',
-        senderId,
-        senderName: message.senderName ?? '',
-        senderPicURL: message.senderPicURL ?? '',
-        imageUrl: message.imageUrl ?? '',
-        createdAt: message.createdAt,
-        seq: message.seq,
-      })
+        messageId: event.data?.id,
+        message,
+      }, notificationDeps)
 
-      // 최종 성능 로그
-      const totalTime = performance.now() - startTime
-      logger.info(`🚀 Push Notification Triggered`, {
-        chatId,
-        total_ms: totalTime,
-      })
+      switch (result.status) {
+        case 'missing_message':
+          logger.info('⚠️ message or chatId 누락')
+          return
+        case 'missing_sender':
+          return
+        case 'skipped':
+          logger.info(`ℹ️ 푸시 생략 (skipPush/시스템/AI멘션): ${chatId}`)
+          return
+        case 'duplicate':
+          logger.info(
+            `ℹ️ 중복 푸시 이벤트 스킵: chatId=${chatId}, eventKey=${result.eventKey}`,
+          )
+          return
+        case 'sent':
+          logger.info('🚀 Push Notification Triggered', {
+            chatId,
+            total_ms: performance.now() - startTime,
+          })
+      }
     } catch (e) {
       logger.error('푸시 오류', e as Error)
     }

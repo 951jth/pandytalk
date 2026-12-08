@@ -6,7 +6,7 @@ const {
   getAiResponseStream,
   toSerperResults,
   toTabilyResults,
-} = require('../lib/services/aiService')
+} = require('../src/services/aiService')
 
 type FetchCall = {
   url: string
@@ -89,9 +89,11 @@ const searchToolCall = {
   },
 }
 
-// 각 테스트가 global.fetch를 갈아끼우므로 다음 테스트에 새지 않게 정리합니다.
+const originalFetch = global.fetch
+
+// 테스트 대역을 정리하고 preload의 네트워크 차단 함수를 복원합니다.
 nodeAfterEach(() => {
-  delete (global as {fetch?: typeof fetch}).fetch
+  global.fetch = originalFetch
 })
 
 // toSerperResults: Serper API 응답을 searchGoogle이 쓰는 최소 필드 배열로 정규화합니다.

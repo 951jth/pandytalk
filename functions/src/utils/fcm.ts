@@ -211,7 +211,7 @@ export const removeFcmTokenFromUser = async (userId: string, token: string) => {
 
     console.log(`✅ FCM 토큰 제거 완료: ${token}`)
   } catch (error) {
-    console.error(`❌ FCM 토큰 제거 실패:`, error)
+    console.error('❌ FCM 토큰 제거 실패:', error)
   }
 }
 

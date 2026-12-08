@@ -131,17 +131,17 @@ Module._load = function patchedLoad(
 }
 
 // 하네스 적용 후 기존 서버 모듈 로드 (리팩토링 전 Baseline 동작 검증용)
-const {AI_BOT_ID} = require('../lib/constants/ai')
-const {sendNewMessageNotification} = require('../lib/triggers/chats/onNewMessage')
-const {onAiMention} = require('../lib/triggers/chats/onAiMention')
-const {onAiStream} = require('../lib/triggers/chats/onAiStream')
-const {onAiStreamBackup} = require('../lib/triggers/chats/onAiStreamBackup')
+const {AI_BOT_ID} = require('../src/constants/ai')
+const {sendNewMessageNotification} = require('../src/triggers/chats/onNewMessage')
+const {onAiMention} = require('../src/triggers/chats/onAiMention')
+const {onAiStream} = require('../src/triggers/chats/onAiStream')
+const {onAiStreamBackup} = require('../src/triggers/chats/onAiStreamBackup')
 const {
   handleAiError,
   updateAiResponse,
-} = require('../lib/services/aiChatService')
-const {onUserGroupIdUpdated} = require('../lib/triggers/users/onUserUpdate')
-const {onUserApprove} = require('../lib/triggers/users/onUserApprove')
+} = require('../src/services/aiChatService')
+const {onUserGroupIdUpdated} = require('../src/triggers/users/onUserUpdate')
+const {onUserApprove} = require('../src/triggers/users/onUserApprove')
 
 nodeBeforeEach(() => {
   enqueuedTasks = []
@@ -954,4 +954,105 @@ nodeTest('integration(regression): failed status from one path does not block su
   assert.equal(msg?.text, '정상 복구된 답변')
   assert.equal('error' in (msg || {}), false)
   assert.equal(sentMessages.length, 1)
+})
+
+
+// 리팩토링 전 src에서 먼저 실행하는 메시지 알림 계약입니다.
+nodeTest('contract: message trigger registration remains unchanged', () => {
+  const endpoint = sendNewMessageNotification.__endpoint
+  assert.equal(endpoint.platform, 'gcfv2')
+  assert.deepEqual(endpoint.region, ['asia-northeast3'])
+  assert.equal(endpoint.eventTrigger.eventType, 'google.cloud.firestore.document.v1.created')
+  assert.equal(endpoint.eventTrigger.eventFilterPathPatterns.document, 'chats/{chatId}/messages/{messageId}')
+})
+
+nodeTest('contract: ignored messages do not claim an event or send push', async () => {
+  const {db, store} = createInMemoryFirestore()
+  activeDb = db
+  const {messaging, sentMessages} = createMockMessaging()
+  activeMessaging = messaging
+  const messages = [undefined, {}, {senderId: 'u', skipPush: true},
+    {senderId: 'u', text: '팬디봇이 입력 중입니다...'},
+    {senderId: 'u', text: '@팬디 질문'}]
+  for (let i = 0; i < messages.length; i++) {
+    await sendNewMessageNotification.run({
+      id: 'ignored-' + i,
+      params: {chatId: 'contract-ignored', messageId: 'm-' + i},
+      data: messages[i] ? makeDocSnapshot('m-' + i, messages[i]) : undefined,
+    })
+  }
+  assert.equal(store.size, 0)
+  assert.equal(sentMessages.length, 0)
+})
+
+nodeTest('contract: group photo notification preserves complete data and platform payloads', async () => {
+  const {db} = createInMemoryFirestore({
+    'chats/contract-group': {type: 'group', name: '우리 방', image: 'room.jpg',
+      members: ['contract-sender', 'contract-receiver'], lastSeq: 99},
+    'users/contract-receiver': {fcmTokens: ['contract-token']},
+  })
+  activeDb = db
+  const {messaging, sentMessages} = createMockMessaging()
+  activeMessaging = messaging
+  await sendNewMessageNotification.run({
+    id: 'contract-photo-event',
+    params: {chatId: 'contract-group', messageId: 'ignored-param-id'},
+    data: makeDocSnapshot('contract-photo', {
+      senderId: 'contract-sender', senderName: '보낸 사람', senderPicURL: 'profile.jpg',
+      text: '설명', imageUrl: 'photo.jpg', type: 'image', createdAt: 1700000000000, seq: 7,
+    }),
+  })
+  assert.equal(sentMessages.length, 1)
+  assert.deepEqual(sentMessages[0], {
+    tokens: ['contract-token'],
+    notification: {title: '우리 방', body: '보낸 사람\n사진을 보냈습니다.', imageUrl: 'photo.jpg'},
+    android: {notification: {tag: 'chat_contract-group'}, priority: 'high'},
+    apns: {headers: {'apns-priority': '10'}, payload: {aps: {
+      alert: {title: '우리 방', body: '보낸 사람\n사진을 보냈습니다.'},
+      sound: 'default', 'thread-id': 'chat_contract-group',
+    }}},
+    data: {
+      id: 'contract-photo', chatId: 'contract-group', text: '설명', type: 'image',
+      senderId: 'contract-sender', senderName: '보낸 사람', senderPicURL: 'profile.jpg',
+      imageUrl: 'photo.jpg', createdAt: '1700000000000', pushType: 'chat', chatType: 'group',
+      roomName: '우리 방', roomImage: 'room.jpg', lastSeq: '7',
+    },
+  })
+})
+
+nodeTest('contract: missing event.id uses snapshot id and suppresses duplicate delivery', async () => {
+  const {db, store} = createInMemoryFirestore({
+    'chats/contract-fallback': {type: 'dm', members: ['fallback-sender', 'fallback-receiver'], lastSeq: 8},
+    'users/fallback-receiver': {fcmTokens: ['fallback-token']},
+  })
+  activeDb = db
+  const {messaging, sentMessages} = createMockMessaging()
+  activeMessaging = messaging
+  const event = {params: {chatId: 'contract-fallback', messageId: 'different-id'},
+    data: makeDocSnapshot('snapshot-id', {senderId: 'fallback-sender', createdAt: 123})}
+  await sendNewMessageNotification.run(event)
+  await sendNewMessageNotification.run(event)
+  assert.equal(sentMessages.length, 1)
+  assert.equal(sentMessages[0].data.id, 'snapshot-id')
+  assert.equal(sentMessages[0].data.text, '')
+  assert.equal(sentMessages[0].notification.title, '새 메시지')
+  assert.equal(sentMessages[0].notification.body, '내용 없음')
+  assert.equal(sentMessages[0].data.lastSeq, '8')
+  assert.equal(store.has('_functionEvents/sendNewMessageNotification_contract-fallback_snapshot-id'), true)
+})
+
+nodeTest('contract: claimed event remains claimed after FCM transport failure', async () => {
+  const {db, store} = createInMemoryFirestore({
+    'chats/contract-fcm-fail': {type: 'dm', members: ['failure-sender', 'failure-receiver']},
+    'users/failure-receiver': {fcmTokens: ['failure-token']},
+  })
+  activeDb = db
+  let attempts = 0
+  activeMessaging = {sendEachForMulticast: async () => {attempts++; throw new Error('FCM unavailable')}}
+  const event = {id: 'contract-fcm-fail', params: {chatId: 'contract-fcm-fail', messageId: 'm'},
+    data: makeDocSnapshot('m', {senderId: 'failure-sender', text: '실패 테스트', createdAt: 123})}
+  await sendNewMessageNotification.run(event)
+  await sendNewMessageNotification.run(event)
+  assert.equal(attempts, 1)
+  assert.equal(store.has('_functionEvents/sendNewMessageNotification_contract-fcm-fail'), true)
 })

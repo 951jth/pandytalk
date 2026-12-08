@@ -47,7 +47,7 @@ export const testDbPerformanceCompare = onCall(
     const seqTime = performance.now() - seqStart
 
     // [직렬 방식 로그] GCP 대시보드 반영용
-    logger.info(`🚀 Push Performance Metrics`, {
+    logger.info('🚀 Push Performance Metrics', {
       chatId: `${chatId}_seq`,
       receiverCount: receiverIds.length,
       total_ms: seqTime,
@@ -65,7 +65,7 @@ export const testDbPerformanceCompare = onCall(
     const parTime = performance.now() - parStart
 
     // [병렬 방식 로그] GCP 대시보드 반영용
-    logger.info(`🚀 Push Performance Metrics`, {
+    logger.info('🚀 Push Performance Metrics', {
       chatId: `${chatId}_par`,
       receiverCount: receiverIds.length,
       total_ms: parTime,

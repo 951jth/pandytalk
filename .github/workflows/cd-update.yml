@@ -47,10 +47,41 @@ jobs:
       - name: ${{ matrix.name }} 실행
         run: ${{ matrix.command }}
 
+  functions-checks:
+    name: Functions ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Lint
+            command: npm run lint
+          - name: Typecheck
+            command: npm run typecheck && npm run typecheck:test
+          - name: Unit Tests
+            command: npm run test:source
+    steps:
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v7
+      - name: Node.js 설정
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.15.0
+          cache: yarn
+      - name: 루트 검증 도구 설치
+        run: yarn install --frozen-lockfile
+      - name: Functions 의존성 설치
+        working-directory: functions
+        run: npm ci --ignore-scripts
+      - name: Functions ${{ matrix.name }} 실행
+        working-directory: functions
+        run: ${{ matrix.command }}
+
   test:
     # 브랜치 보호에서 이 이름을 필수 검사로 지정합니다.
     name: Lint, Typecheck and Test
-    needs: checks
+    needs: [checks, functions-checks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -58,9 +89,11 @@ jobs:
       - name: 모든 CI 검사 결과 확인
         env:
           CHECKS_RESULT: ${{ needs.checks.result }}
+          FUNCTIONS_CHECKS_RESULT: ${{ needs.functions-checks.result }}
         run: |
           echo "CI 검사 결과: $CHECKS_RESULT" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$CHECKS_RESULT" != "success" ]; then
+          echo "Functions CI 검사 결과: $FUNCTIONS_CHECKS_RESULT" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$CHECKS_RESULT" != "success" ] || [ "$FUNCTIONS_CHECKS_RESULT" != "success" ]; then
             echo "::error::린트·타입 체크·테스트가 모두 성공해야 머지 및 배포할 수 있습니다."
             exit 1
           fi

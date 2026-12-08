@@ -8,6 +8,7 @@
 
 - **브랜치 전략, PR 생성·갱신, PR 리뷰·병합 기준:** [docs/pr-ci-process.md](docs/pr-ci-process.md)를 먼저 읽고, 실행 절차는 아래 작업별 워크플로우를 따릅니다.
 - **코드 리뷰, PR 리뷰:** [.agent/workflows/code-review.md](.agent/workflows/code-review.md)
+- **Functions 동작 보존 리팩토링·예약 실행:** [.agent/workflows/functions-nightly-refactor.md](.agent/workflows/functions-nightly-refactor.md)
 - **Firebase Functions 작성·변경·리뷰:** [.agent/workflows/firebase-functions.md](.agent/workflows/firebase-functions.md)
 - **git, commit, push, branch, merge, PR 생성·수정:** `.agent/workflows/pushAndCommit.md`
 - **버전 업, 빌드 번호, release, runtime version:** `.agent/workflows/release-versioning.md`

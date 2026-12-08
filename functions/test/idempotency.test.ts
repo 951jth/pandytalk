@@ -6,14 +6,14 @@ const {
   claimEventInTransaction,
   claimEventOnce,
   isAlreadyExistsError,
-} = require('../lib/utils/idempotency')
+} = require('../src/utils/idempotency')
 const {
   buildAiMessageId,
   createFirestoreChatRepository,
-} = require('../lib/repositories/chatRepository')
+} = require('../src/repositories/chatRepository')
 const {
   createFirestoreUserRepository,
-} = require('../lib/repositories/userRepository')
+} = require('../src/repositories/userRepository')
 const {createInMemoryFirestore} = require('./helpers/inMemoryFirestore.ts')
 
 nodeTest('buildIdempotencyDocId sanitizes slashes and rejects empty values', () => {

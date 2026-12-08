@@ -109,6 +109,8 @@ node_modules/
 
 # 키/서명(실수 방지)
 *.json
+# 서버 테스트 타입 검사 설정은 비밀값이 없는 검증 소스입니다.
+!/functions/tsconfig.test.json
 *.keystore
 *.jks
 *.p12

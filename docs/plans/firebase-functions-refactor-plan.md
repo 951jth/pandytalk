@@ -1,5 +1,7 @@
 # Firebase Cloud Functions 계층 분리 및 멱등성 리팩토링 플랜
 
+> 이전 멱등성 작업 기록입니다. main 병합 이후의 동작 보존 작업과 실제 실행 결과는 [후속 계획](firebase-functions-behavior-preserving-refactor-plan.md)을 확인합니다. 현재 코드는 진행 중인 경로의 failed → success 복구를 허용합니다.
+
 - **브랜치:** `feature/functions-layer-idempotency` (기준: `main`)
 - **관련 워크플로우:** [.agent/workflows/firebase-functions.md](../../.agent/workflows/firebase-functions.md), [.agent/workflows/code-review.md](../../.agent/workflows/code-review.md), [docs/pr-ci-process.md](../pr-ci-process.md)
 

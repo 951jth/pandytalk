@@ -54,7 +54,7 @@ export const onInquiryReceived = onRequest(
       })
 
       if (adminTokens.length > 0) {
-        const finalTitle = `새로운 문의가 접수되었습니다`
+        const finalTitle = '새로운 문의가 접수되었습니다'
         const finalBody = `[${type || 'general'}] ${email}: ${message}`
 
         const multicastMessage: MulticastMessage = {
