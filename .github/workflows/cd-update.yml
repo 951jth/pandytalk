@@ -17,6 +17,31 @@ on:
   workflow_dispatch:
 
 jobs:
+  changes:
+    name: Detect Functions Changes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      functions: ${{ steps.filter.outputs.functions }}
+    steps:
+      - name: 변경 범위 비교를 위한 전체 이력 체크아웃
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Node.js 설정
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.15.0
+      - name: 변경 감지 및 필수 검사 판정 테스트
+        run: node --test .github/scripts/functions-ci.test.cjs
+      - name: Functions 관련 변경 확인
+        id: filter
+        env:
+          CI_EVENT_NAME: ${{ github.event_name }}
+          CI_BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+          CI_HEAD_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: node .github/scripts/functions-ci.cjs
+
   checks:
     name: ${{ matrix.name }}
     runs-on: ubuntu-latest
@@ -48,6 +73,8 @@ jobs:
         run: ${{ matrix.command }}
 
   functions-checks:
+    needs: changes
+    if: needs.changes.outputs.functions == 'true'
     name: Functions ${{ matrix.name }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -81,22 +108,24 @@ jobs:
   test:
     # 브랜치 보호에서 이 이름을 필수 검사로 지정합니다.
     name: Lint, Typecheck and Test
-    needs: [checks, functions-checks]
+    needs: [changes, checks, functions-checks]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: 모든 CI 검사 결과 확인
+      - name: 저장소 체크아웃
+        uses: actions/checkout@v7
+      - name: Node.js 설정
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.15.0
+      - name: 모든 필수 CI 검사 결과 확인
         env:
+          CHANGES_RESULT: ${{ needs.changes.result }}
           CHECKS_RESULT: ${{ needs.checks.result }}
+          FUNCTIONS_REQUIRED: ${{ needs.changes.outputs.functions }}
           FUNCTIONS_CHECKS_RESULT: ${{ needs.functions-checks.result }}
-        run: |
-          echo "CI 검사 결과: $CHECKS_RESULT" >> "$GITHUB_STEP_SUMMARY"
-          echo "Functions CI 검사 결과: $FUNCTIONS_CHECKS_RESULT" >> "$GITHUB_STEP_SUMMARY"
-          if [ "$CHECKS_RESULT" != "success" ] || [ "$FUNCTIONS_CHECKS_RESULT" != "success" ]; then
-            echo "::error::린트·타입 체크·테스트가 모두 성공해야 머지 및 배포할 수 있습니다."
-            exit 1
-          fi
+        run: node .github/scripts/functions-ci.cjs gate
 
   update:
     name: EAS Update
