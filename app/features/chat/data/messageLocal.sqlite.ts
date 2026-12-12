@@ -5,7 +5,7 @@ import {
 } from '@app/features/chat/data/messages.schema'
 import {db} from '@app/shared/sqlite/sqlite'
 import {sqliteCall} from '@app/shared/sqlite/sqliteCall'
-import {ChatMessage} from '@app/shared/types/chat'
+import type {ChatMessage, ChatMessageStatus} from '@app/shared/types/chat'
 import {toMillisFromServerTime} from '@app/shared/utils/firebase'
 import {Transaction} from 'react-native-sqlite-storage'
 
@@ -78,7 +78,7 @@ export const messageLocal = {
   updateMessageStatus: (
     roomId: string,
     messageId: string,
-    status: ChatMessage['status'],
+    status: ChatMessageStatus,
   ) => {
     return sqliteCall(
       'messageLocal.updateMessageStatus',

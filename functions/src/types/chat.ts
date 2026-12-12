@@ -1,6 +1,18 @@
 import {FieldValue, Timestamp} from 'firebase-admin/firestore'
 
-export type MessageStatus = 'streaming' | 'success' | 'failed' | 'pending'
+export const CHAT_MESSAGE_TYPES = ['text', 'image', 'file', 'ai_text'] as const
+export type ChatMessageType = (typeof CHAT_MESSAGE_TYPES)[number]
+
+export const CHAT_MESSAGE_STATUSES = [
+  'pending',
+  'success',
+  'failed',
+  'streaming',
+] as const
+export type ChatMessageStatus = (typeof CHAT_MESSAGE_STATUSES)[number]
+
+export const CHAT_ROOM_TYPES = ['dm', 'group', 'ai'] as const
+export type ChatRoomType = (typeof CHAT_ROOM_TYPES)[number]
 
 export type ServerTime = FieldValue | Timestamp
 
@@ -38,14 +50,14 @@ export interface ChatRoomLastMessage {
   text?: string
   prompt?: string
   mentionerId?: string
-  type?: ChatMessage['type']
+  type?: ChatMessageType
   imageUrl?: string
   imageUrls?: string[]
   createdAt?: number
   senderPicURL?: string
   senderName?: string
   seq?: number
-  status?: MessageStatus
+  status?: ChatMessageStatus
   aiResponseExpiresAt?: ServerTime
   roomTitle?: string
   roomUrl?: string
@@ -58,14 +70,14 @@ export interface ChatMessage {
   text?: string
   prompt?: string
   mentionerId?: string
-  type: 'text' | 'image' | 'file' | 'ai_text'
+  type: ChatMessageType
   imageUrl?: string
   imageUrls?: string[]
   createdAt: number
   senderPicURL?: string
   senderName?: string
   seq?: number
-  status?: MessageStatus
+  status?: ChatMessageStatus
   aiResponseExpiresAt?: ServerTime
   roomTitle?: string
   roomUrl?: string
@@ -74,7 +86,7 @@ export interface ChatMessage {
 
 export interface ChatRoom {
   id: string
-  type: 'dm' | 'group' | 'ai'
+  type: ChatRoomType
   createdAt: ServerTime
   members?: string[]
   name?: string
@@ -88,5 +100,5 @@ export interface ChatRoom {
   chatId?: string
   groupId?: string
   lastSeq?: number
-  recentMessages?: {role: AiRecentMessageRole; content: string}[]
+  recentMessages?: AiRecentMessage[]
 }

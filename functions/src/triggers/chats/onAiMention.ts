@@ -4,6 +4,7 @@ import {db} from '../../core/firebase'
 import {createFirestoreChatRepository} from '../../repositories/chatRepository'
 import {createCloudTaskRepository} from '../../repositories/taskRepository'
 import {handleAiMention} from '../../services/aiMentionService'
+import type {ChatMessage} from '../../types/chat'
 
 const chatRepository = createFirestoreChatRepository(db)
 const taskRepository = createCloudTaskRepository()
@@ -17,7 +18,7 @@ export const onAiMention = onDocumentCreated(
   },
   async event => {
     try {
-      const message = event.data?.data()
+      const message = event.data?.data() as Partial<ChatMessage> | undefined
       const chatId = event.params.chatId as string
       const sourceMessageId =
         (event.params.messageId as string) || event.data?.id

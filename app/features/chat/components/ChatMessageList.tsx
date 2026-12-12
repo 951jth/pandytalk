@@ -11,13 +11,13 @@ import ChatMessageItem, {
   ChatMessageItemProps,
 } from '@features/chat/components/ChatMessageItem'
 import {useChatMessageList} from '@features/chat/hooks/useChatMessageList'
-import {ChatRoom} from '@shared/types/chat'
+import type {ChatRoom, ChatRoomType} from '@shared/types/chat'
 
 type Props = {
   roomId: string | null
   userId: string | null | undefined
   roomInfo: ChatRoom | null | undefined
-  chatType?: ChatRoom['type']
+  chatType?: ChatRoomType
   initialChatInfo?: InitialChatInfo
 }
 

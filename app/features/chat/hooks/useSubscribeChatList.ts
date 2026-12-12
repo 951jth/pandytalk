@@ -3,7 +3,7 @@ import {
   getChatDataWithCount,
   rebuildChatPages,
 } from '@app/features/chat/utils/chat'
-import {ChatRoom} from '@app/shared/types/chat'
+import type {ChatRoom, ChatRoomType} from '@app/shared/types/chat'
 import {AppDispatch} from '@app/store/store'
 import {InfiniteData, useQueryClient} from '@tanstack/react-query'
 import {useEffect} from 'react'
@@ -19,7 +19,7 @@ const PAGE_SIZE = 20
 
 export function useSubscribeChatList(
   uid?: string | null,
-  type: ChatRoom['type'] = 'dm',
+  type: ChatRoomType = 'dm',
   disabled?: boolean,
 ) {
   const queryClient = useQueryClient()

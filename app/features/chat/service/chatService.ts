@@ -4,7 +4,7 @@ import {
   type GetMyChatsParams,
 } from '@app/features/chat/data/chatRemote.firebase'
 import {userService} from '@app/features/user/service/userService'
-import type {ChatRoom} from '@app/shared/types/chat'
+import type {ChatRoom, ChatRoomType} from '@app/shared/types/chat'
 import {getUnreadCount} from '@app/shared/utils/chat'
 import {
   FirebaseFirestoreTypes,
@@ -16,7 +16,7 @@ export type CreateChatRoomOptions = {
   targetIds: string[] // DM이면 1명, 그룹이면 N명
   name?: string
   image?: string
-  type?: ChatRoom['type'] // 명시 안 하면 members 길이로 dm/group 자동 판별
+  type?: ChatRoomType // 명시 안 하면 members 길이로 dm/group 자동 판별
 }
 
 export type ensureChatRoomParams = {
@@ -59,7 +59,7 @@ export const chatService = {
     const dmRoomId = `${sortedIds[0]}_${sortedIds[1]}`
 
     // 타입 자동 판별 (명시된 type이 있으면 우선)
-    const type: ChatRoom['type'] =
+    const type: ChatRoomType =
       options.type ?? (sortedIds.length > 2 ? 'group' : 'dm')
 
     const baseRoom: Omit<ChatRoom, 'id'> = {

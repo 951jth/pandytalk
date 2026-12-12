@@ -1,14 +1,14 @@
 import {userService} from '@app/features/user/service/userService'
 import {User} from '@app/shared/types/auth'
 import {ChatItemWithMemberInfo} from '@app/features/chat/types/chat'
-import {ChatRoom} from '@app/shared/types/chat'
+import type {ChatRoom, ChatRoomType} from '@app/shared/types/chat'
 import {useCallback, useEffect, useMemo, useRef, useState} from 'react'
 
 type UserInfosById = Record<string, User>
 
 export const useChatWithMembersInfo = (
   rawChats: ChatRoom[],
-  type: ChatRoom['type'],
+  type: ChatRoomType,
   uid?: string,
 ) => {
   const [userInfosById, setUserInfosById] = useState<UserInfosById>({})
