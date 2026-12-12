@@ -4,15 +4,13 @@ React Native로 개발해 [Google Play에 배포한](https://play.google.com/sto
 
 `React Native 0.81 · TypeScript · React Query · SQLite · Firebase (Firestore / Functions / FCM / Cloud Tasks) · SSE`
 
-> 면접에서 설계 의도와 핵심 트레이드오프를 빠르게 확인할 수 있도록 **실행 안내 → 아키텍처 구조 → 채팅 핵심 흐름 → 상세 문서·워크플로우 링크** 순으로 요약했습니다.
-
 ---
 
-## 1. 간단한 안내 & 실행 방법
+## 1. 개요 및 실행 방법
 
-### 핵심 관찰 성과
+### 주요 성과
 
-| 문제 | 설계 선택과 관찰 결과 |
+| 문제 | 적용 내용과 측정 결과 |
 | :--- | :--- |
 | 채팅 메시지 원격 조회 대기 | 개발 환경 각 5회 측정: Firestore 원격 fetch 평균 **286.74ms**, warm SQLite local query 평균 **9.24ms** |
 | AI 답변 첫 노출 대기 | tool/search preflight 제외 6회 비교: non-stream 완료 **2,511.84ms**, SSE 첫 content chunk **771.17ms** (tool/search 포함 실제 5회: 첫 화면 출력 평균 **12.91초**, 완료 **23.54초**) |
@@ -57,9 +55,9 @@ npm test       # node:test + 인메모리 Firestore 하네스 기반 단위·통
 
 ---
 
-## 2. 아키텍처 구조 요약 (Feature-Based Architecture)
+## 2. 아키텍처 구조 (Feature-Based Architecture)
 
-유지보수성과 도메인 응집도를 위해 클라이언트는 **Feature-Based Architecture**, 서버(`functions/`)는 **3계층 분리(Trigger → Service → Repository)**를 적용했습니다.
+클라이언트는 Feature-Based Architecture, 서버(`functions/`)는 3계층 구조(Trigger → Service → Repository)로 분리했습니다.
 
 ### 의존 방향
 
@@ -164,15 +162,13 @@ stateDiagram-v2
 ```
 
 - **중복 실행 방어 (At-least-once 대응):** `onAiMention`은 결정적 문서 ID + 트랜잭션 존재 검사로 중복 메시지 생성과 `lastSeq` 중복 증가를 막고, 푸시·그룹 변경 트리거는 `_functionEvents` 이벤트 키 선점으로 중복 부수 효과를 차단합니다.
-- **경합 제어 및 실패 복구:** `completeAiMessage` 트랜잭션 내부에서 현재 `status`를 재검증해 이미 `success`인 응답의 덮어쓰기와 중복 푸시를 막고, 일시 `failed` 이후 다른 경로가 완료되면 `success`로 복구합니다.
+- **경합 제어 및 실패 복구:** `completeAiMessage` 트랜잭션 내부에서 현재 `status`를 재검증해 이미 `success`인 응답의 덮어쓰기와 중복 푸시를 막고, 일시 `failed` 이후 다른 경로가 완료되면 `success`로 복구합니다. ([상세 로그](docs/engineering-log.md#ai-스트리밍과-백업))
 
 ---
 
-## 4. 나머지 기능·설계 문서 & Agent Workflows
+## 4. 상세 문서 및 개발 가이드
 
-면접·코드 리뷰 시 참고할 수 있도록 주요 기능 문서, 기술 의사결정 기록, 개발/검증 워크플로우를 정리해 두었습니다.
-
-### 기능 설계 · 테스트 · 트러블슈팅 문서
+### 기능 설계 · 테스트 · 회고 문서
 
 | 주제 | 설명 | 링크 |
 | :--- | :--- | :--- |
@@ -184,7 +180,7 @@ stateDiagram-v2
 | 테스트 코드 | 클라 Jest(조회·동기화·전송·구독) 및 서버 `node:test`(트리거·멱등성) | [클라이언트 테스트](app/features/chat/test) · [서버 테스트](functions/test) |
 | 회고 아카이브 | SQLite 스키마 마이그레이션, ProGuard 크래시, Expo 54 업그레이드 등 | [docs/retrospectives/](docs/retrospectives) |
 
-### 개발 규칙 & Agent Workflows (`.agent/workflows/`)
+### 개발 워크플로우 (`.agent/workflows/`)
 
 | 워크플로우 | 다루는 규칙 |
 | :--- | :--- |
