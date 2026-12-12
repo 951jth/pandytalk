@@ -1,11 +1,11 @@
 import {useChatWithMembersInfo} from '@app/features/chat/hooks/useChatWithMembersInfo'
 import {useMyChatListInfinite} from '@app/features/chat/hooks/useMyChatListInfinite'
-import type {ChatRoom} from '@app/shared/types/chat'
+import type {ChatRoom, ChatRoomType} from '@app/shared/types/chat'
 import {useAppSelector} from '@app/store/reduxHooks'
 import {debounce} from 'lodash'
 import {useEffect, useMemo, useState} from 'react'
 
-type ChatListType = Extract<ChatRoom['type'], 'dm' | 'group'>
+type ChatListType = Extract<ChatRoomType, 'dm' | 'group'>
 
 export function useChatList(type: ChatListType) {
   const {data: user} = useAppSelector(state => state.user)

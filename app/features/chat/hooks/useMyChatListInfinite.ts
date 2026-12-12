@@ -1,11 +1,11 @@
 import {chatService} from '@app/features/chat/service/chatService'
-import type {ChatRoom} from '@app/shared/types/chat'
+import type {ChatRoom, ChatRoomType} from '@app/shared/types/chat'
 import type {FsSnapshot} from '@app/shared/types/firebase'
 import {useInfiniteQuery} from '@tanstack/react-query'
 
 export function useMyChatListInfinite(
   userId: string | null | undefined,
-  type: ChatRoom['type'] = 'dm',
+  type: ChatRoomType = 'dm',
 ) {
   return useInfiniteQuery({
     queryKey: ['chats', type, userId],

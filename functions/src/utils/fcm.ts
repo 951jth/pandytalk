@@ -8,6 +8,7 @@ import {Messaging, MulticastMessage} from 'firebase-admin/messaging'
 import isEmpty from 'lodash/isEmpty'
 import * as logger from 'firebase-functions/logger'
 import {LRUCache} from 'lru-cache'
+import type {ChatMessageType, ChatRoomType} from '../types/chat'
 
 // 전역(Global) 캐시 인스턴스 (인스턴스 생존 기간 동안 유지)
 // 유저 FCM 토큰 캐시 (TTL: 10분)
@@ -20,13 +21,13 @@ interface PushMessageData {
   id: string
   chatId: string
   text: string
-  type: string
+  type: ChatMessageType | ''
   senderId: string
   senderName: string
   senderPicURL?: string
   imageUrl?: string
   createdAt: any
-  chatType?: string
+  chatType?: ChatRoomType
   seq?: number
 }
 
@@ -47,7 +48,7 @@ export const sendPushToChatMembers = async (
     if (!chatDoc.exists) return
 
     const members = chatDoc.get('members') as string[]
-    const chatType = chatDoc.get('type')
+    const chatType = chatDoc.get('type') as ChatRoomType | undefined
     const chatName = chatDoc.get('name')
     const chatImage = chatDoc.get('image')
     const lastSeq = message.seq ?? chatDoc.get('lastSeq')

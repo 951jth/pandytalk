@@ -5,7 +5,7 @@ import {
 } from '@app/shared/firebase/firebaseUtils'
 import {firestore} from '@app/shared/firebase/firestore'
 import {toPageResult} from '@app/shared/firebase/pagination'
-import type {ChatRoom} from '@app/shared/types/chat'
+import type {ChatRoom, ChatRoomType} from '@app/shared/types/chat'
 import type {FsSnapshot} from '@app/shared/types/firebase'
 import {
   collection,
@@ -23,14 +23,14 @@ import {
 
 export type GetMyChatsParams = {
   userId: string
-  type: ChatRoom['type']
+  type: ChatRoomType
   pageParam?: FsSnapshot
   pageSize?: number
 }
 
 export type SubscribeMyChatsParams = {
   uid: string
-  type: ChatRoom['type']
+  type: ChatRoomType
   pageSize?: number
 }
 

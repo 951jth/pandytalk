@@ -4,7 +4,7 @@ import {
   AI_BOT_NAME,
   AI_RESPONSE_EXPIRATION_MS,
 } from '../constants/ai'
-import type {AiRecentMessage, MessageStatus} from '../types/chat'
+import type {AiRecentMessage, ChatMessageStatus} from '../types/chat'
 import {toAiRecentMessages, toErrorMessage} from '../utils/aiUtils'
 
 export interface ReserveAiMessageParams {
@@ -33,7 +33,7 @@ export interface CompleteAiMessageParams {
 export interface CompleteAiMessageResult {
   updated: boolean
   reason?: 'not_found' | 'already_succeeded'
-  existingStatus?: MessageStatus
+  existingStatus?: ChatMessageStatus
 }
 
 export interface MarkAiMessageFailedParams {
@@ -171,7 +171,9 @@ export const createFirestoreChatRepository = (
       }
 
       const messageData = messageSnap.data()
-      const currentStatus = messageData?.status as MessageStatus | undefined
+      const currentStatus = messageData?.status as
+        | ChatMessageStatus
+        | undefined
       if (currentStatus === 'success') {
         return {
           updated: false,
@@ -229,7 +231,7 @@ export const createFirestoreChatRepository = (
       }
 
       const currentStatus = messageSnap.data()?.status as
-        | MessageStatus
+        | ChatMessageStatus
         | undefined
       if (currentStatus === 'success' || currentStatus === 'failed') {
         return false

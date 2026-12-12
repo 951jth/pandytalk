@@ -10,6 +10,7 @@ import {
   getPandibotMessages,
   getPandibotTools,
 } from '../../services/aiService'
+import type {ChatMessage, ChatRoom} from '../../types/chat'
 import {
   filterDuplicatePrompt,
   isAbortLikeError,
@@ -111,8 +112,8 @@ export const onAiStream = onRequest(
       const roomRef = db.doc(`chats/${chatId}`)
       const messageRef = roomRef.collection('messages').doc(messageId)
       const [messageSnap, chatDoc] = await db.getAll(messageRef, roomRef)
-      const messageData = messageSnap.data()
-      const chatData = chatDoc.data()
+      const messageData = messageSnap.data() as Partial<ChatMessage> | undefined
+      const chatData = chatDoc.data() as Partial<ChatRoom> | undefined
 
       if (
         !messageSnap.exists ||

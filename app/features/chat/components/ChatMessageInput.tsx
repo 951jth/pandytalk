@@ -12,6 +12,7 @@ import {
 import {MAX_CHAT_IMAGES} from '@shared/constants/chat'
 import COLORS from '@shared/constants/color'
 import useKeyboardFocus from '@shared/hooks/useKeyboardFocus'
+import type {ChatMessageType} from '@shared/types/chat'
 import UploadButton from '@shared/ui/upload/UploadButton'
 
 import ChatMentionSuggestion from './ChatMentionSuggestion'
@@ -32,7 +33,10 @@ export default function ChatMessageInput({
       chatType,
     })
 
-  const handleSend = (type: 'text' | 'image', result?: ImagePickerResponse) => {
+  const handleSend = (
+    type: Extract<ChatMessageType, 'text' | 'image'>,
+    result?: ImagePickerResponse,
+  ) => {
     if (!loading) {
       onSendMessage(type, result)
       scrollToBottom(true)

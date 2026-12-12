@@ -2,7 +2,11 @@ import {useChatMessageUpsertMutation} from '@app/features/chat/hooks/useChatMess
 import {useCreateChatRoomMutation} from '@app/features/chat/hooks/useChatRoomCreateMutation'
 import {setChatMessagePayload} from '@app/features/chat/utils/message'
 import {fileService} from '@app/features/media/service/fileService'
-import type {ChatMessage, ChatRoom} from '@app/shared/types/chat'
+import type {
+  ChatMessageType,
+  ChatRoom,
+  ChatRoomType,
+} from '@app/shared/types/chat'
 import {useChatRoomUIAction} from '@app/features/chat/contexts/ChatRoomUIContext'
 import {useAppSelector} from '@app/store/reduxHooks'
 import type {RootState} from '@app/store/store'
@@ -12,14 +16,14 @@ import type {ImagePickerResponse} from 'react-native-image-picker'
 
 export type InputMessageParams = {
   text: string
-  type: ChatMessage['type']
+  type: ChatMessageType
   seq?: number
   imageUrl?: string
   imageUrls?: string[]
 }
 
 export type ChatInputPropTypes = {
-  chatType: ChatRoom['type']
+  chatType: ChatRoomType
   targetIds?: string[]
   roomInfo?: ChatRoom | null
 }
@@ -50,7 +54,7 @@ export const useChatMessageInput = ({
   }, [roomInfo, chatType])
 
   const onSendMessage = async (
-    type: ChatMessage['type'],
+    type: ChatMessageType,
     result?: ImagePickerResponse,
   ) => {
     // 이미지를 선택한 경우, 즉시 보내지 않고 상태만 저장 (텍스트와 같이 보내기 위해)

@@ -4,7 +4,11 @@ import {
 } from '@app/shared/firebase/firebaseUtils'
 import {firestore} from '@app/shared/firebase/firestore'
 import {toPageResult} from '@app/shared/firebase/pagination'
-import type {ChatMessage} from '@app/shared/types/chat'
+import type {
+  AiRecentMessage,
+  AiRecentUserContent,
+  ChatMessage,
+} from '@app/shared/types/chat'
 import type {ServerTime} from '@app/shared/types/firebase'
 import {AI_IMAGE_LIMIT} from '@shared/constants/chat'
 import {
@@ -260,17 +264,12 @@ const writeNewChatMessage = (
   const prev = Number(chatData?.lastSeq ?? 0)
   const next = prev + 1
   const now = serverTimestamp()
-  const prevRecent = (chatData?.recentMessages as unknown[]) || []
+  const prevRecent = (chatData?.recentMessages as AiRecentMessage[]) || []
   let updatedRecent = prevRecent
 
   if (message.text?.trim() || message.imageUrl || message.imageUrls?.length) {
     const namePrefix = message.senderName ? `[${message.senderName}]: ` : ''
-    let content:
-      | string
-      | Array<
-          | {type: 'text'; text: string}
-          | {type: 'image_url'; image_url: {url: string}}
-        > = message.text || ''
+    let content: AiRecentUserContent = message.text || ''
 
     if (message.imageUrls && message.imageUrls.length > 0) {
       content = [
@@ -292,7 +291,7 @@ const writeNewChatMessage = (
     updatedRecent = [
       ...prevRecent,
       {
-        role: 'user',
+        role: 'user' as const,
         content,
       },
     ].slice(-10)

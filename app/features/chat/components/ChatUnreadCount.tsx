@@ -2,11 +2,11 @@ import React from 'react'
 
 import {useAppSelector} from '@app/store/reduxHooks'
 import {useMyChatListInfinite} from '@features/chat/hooks/useMyChatListInfinite'
-import {ChatRoom} from '@shared/types/chat'
+import type {ChatRoomType} from '@shared/types/chat'
 import PandyBadge from '@shared/ui/badge/PandyBadge'
 
 type propTypes = {
-  type?: ChatRoom['type']
+  type?: ChatRoomType
 }
 
 export default function ChatUnreadCount({type = 'dm'}: propTypes) {

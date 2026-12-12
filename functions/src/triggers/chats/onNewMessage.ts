@@ -2,6 +2,7 @@ import * as logger from 'firebase-functions/logger'
 import {onDocumentCreated} from 'firebase-functions/v2/firestore'
 import {performance} from 'perf_hooks'
 import {db, messaging} from '../../core/firebase'
+import type {ChatMessage} from '../../types/chat'
 import {sendPushToChatMembers} from '../../utils/fcm'
 import {claimEventOnce} from '../../utils/idempotency'
 
@@ -16,14 +17,14 @@ export const sendNewMessageNotification = onDocumentCreated(
     const startTime = performance.now()
 
     try {
-      const message = event.data?.data()
+      const message = event.data?.data() as Partial<ChatMessage> | undefined
       const chatId = event.params.chatId as string
       if (!message || !chatId) {
         logger.info('⚠️ message or chatId 누락')
         return
       }
 
-      const senderId: string = message.senderId
+      const senderId = message.senderId
       if (!senderId) return
       const text: string = message.text || ''
 

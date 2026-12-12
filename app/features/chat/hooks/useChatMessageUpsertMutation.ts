@@ -1,5 +1,9 @@
 import {messageService} from '@app/features/chat/service/messageService'
-import type {ChatMessage} from '@app/shared/types/chat'
+import type {
+  ChatMessage,
+  ChatMessageStatus,
+  ChatMessageType,
+} from '@app/shared/types/chat'
 import type {ReactQueryPageType} from '@app/features/chat/types/react-query'
 import {updateInfiniteQueryItems} from '@app/features/chat/utils/infiniteQuery'
 import {mergeMessages} from '@app/shared/utils/chat'
@@ -26,7 +30,7 @@ const init: MessagesInfiniteData = {
 
 export type InputMessageParams = {
   text: string
-  type: ChatMessage['type']
+  type: ChatMessageType
   imageUrl?: string
   imageUrls?: string[]
 }
@@ -72,7 +76,7 @@ export const useChatMessageUpsertMutation = (
     (
       key: readonly unknown[],
       messageId: string,
-      status: ChatMessage['status'],
+      status: ChatMessageStatus,
     ) => {
       queryClient.setQueryData<MessagesInfiniteData>(key, old => {
         const base = old ?? init
