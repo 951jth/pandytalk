@@ -118,7 +118,7 @@ flowchart LR
 
 | 주제 | 링크 |
 | :--- | :--- |
-| 엔지니어링 로그 (동기화·전송·AI·한계) | [docs/engineering-log.md](docs/engineering-log.md) · [Notion 로그](https://app.notion.com/p/3a859549cbc080bcb9f6ecbecbd7ae87?p=3a859549cbc080c9bf68c1155e975f7d&pm=c&t=3b759549cbc0802a906e00a9e5da28e6) |
+| 엔지니어링 로그 (동기화·전송·AI·한계) | [docs/engineering-log.md](docs/engineering-log.md) · [Notion 로그](https://admitted-flamingo-2a3.notion.site/3a859549cbc080bcb9f6ecbecbd7ae87?p=3a859549cbc080c9bf68c1155e975f7d&pm=c) |
 | 인증 게이트 (AuthGate) | [분석 가이드](docs/guides/authgate-analysis-guide.md) · [내부 로직](docs/guides/authgate-internal-logic.md) |
 | 푸시 알림 & 토큰 캐싱 | [푸시 캐싱 전략](docs/arch/push-caching-strategy.md) · [푸시 네비게이션](docs/research/push-navigation-logging-guide.md) |
 | 기술 선택 & 비용 분석 | [WebSocket vs Firebase](docs/research/websocket-vs-firebase-tradeoffs.md) · [비용 추정](docs/research/firebase-cost-estimation.md) · [Bare vs CNG](docs/research/native-source-strategy-bare-vs-expo-cng.md) |
